@@ -67,6 +67,10 @@ body {
     background: #050507;
 }
 
+.projects-list div img.headshot-cover{
+    object-position: center 30%;
+}
+
 .projects-list div h2{
     font-size: 30px;
     font-weight: 500;
