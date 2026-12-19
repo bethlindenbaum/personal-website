@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Workout Log Copilot - Beth's Personal Portfolio Website</title>
+    <link rel="stylesheet" href="css/project-detail.css">
+    <link rel="stylesheet" href="css/themes.css">
+    <script src="js/themes.js"></script>
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A conversational workout logger with structured editing, local storage, progress charts, and small-model evaluation.">
+</head>
+
+<body>
+    <main class="content">
+        <h1 class="title">Workout Log Copilot</h1>
+        <p class="byline">Turning shorthand lifting notes into editable records and useful progress charts</p>
+        <p class="repo-link"><a href="https://github.com/bethlindenbaum/workout-log-copilot" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+
+        <h2 class="subtitle">Overview</h2>
+        <p>
+            Workout Log Copilot is a browser app that translates informal notes such as <i>DB bench 35s x 10/9/8, last set hard</i> into structured exercise sets. Users can correct the draft conversationally or through a table editor, save dated sessions, and compare their heaviest working sets across workouts.
+        </p>
+        <br>
+        <p>
+            The project explores whether a small instruction model can improve the flexibility of workout logging without becoming the source of truth. Model and rule-based parsers only propose actions; a shared Python validation layer applies additions, updates, and deletions to the structured workout state and requests clarification when required information is unresolved.
+        </p>
+
+        <img class="hero-image" src="images/workout-copilot-errors.svg" alt="Error rates by scenario family for the Workout Log Copilot parsers">
+        <p class="caption">The evaluation breaks errors down by workflow, making it clear where deterministic rules, pretrained prompting, and a fine-tuned adapter succeed or fail.</p>
+
+        <h2 class="subtitle">Application Flow</h2>
+        <ol class="flow-list">
+            <li><strong>1. Interpret</strong>A deterministic parser handles predictable shorthand; optional zero-shot or few-shot Qwen parsing covers more conversational phrasing.</li>
+            <li><strong>2. Validate</strong>Every proposed add, update, delete, clarification, or reply passes through the same typed action validator before state changes.</li>
+            <li><strong>3. Save and Analyze</strong>Completed sessions are stored in SQLite and the Progress tab charts normalized exercises across dates.</li>
+        </ol>
+
+        <h2 class="subtitle">Designed for Corrections</h2>
+        <div class="card-list">
+            <article class="card">
+                <h3>Stable Set IDs</h3>
+                <p>Corrections target existing rows by identifier, so an update changes the intended set and preserves fields the user did not mention.</p>
+            </article>
+            <article class="card">
+                <h3>Clarification Loops</h3>
+                <p>Ambiguous units or correction targets remain pending instead of being guessed, and the next message can resolve the missing detail.</p>
+            </article>
+            <article class="card">
+                <h3>Manual and Conversational Edits</h3>
+                <p>The chat flow and table editor share one validator, keeping their behavior consistent and making structured state authoritative.</p>
+            </article>
+            <article class="card">
+                <h3>Progress Tracking</h3>
+                <p>Charts group normalized exercise names, convert units, exclude warm-ups, and annotate the heaviest working set with its rep count.</p>
+            </article>
+        </div>
+
+        <h2 class="subtitle">Model Experiment</h2>
+        <p>
+            The evaluation replayed 41 turns from 24 independently labeled synthetic conversations. Exact-turn accuracy required the complete ordered set table and clarification decision to match, while field accuracy scored exercise, load, unit, reps, set type, and notes. The experiment compared deterministic rules, zero-shot and few-shot prompting with Qwen2.5-1.5B-Instruct, and a LoRA adapter trained on a small domain dataset.
+        </p>
+
+        <div class="metric-grid">
+            <div class="metric"><strong>34/41</strong>exact turns with pretrained few-shot prompting</div>
+            <div class="metric"><strong>90.6%</strong>field accuracy for pretrained few-shot with recent chat</div>
+            <div class="metric"><strong>33/41</strong>exact turns for the deterministic rules baseline</div>
+            <div class="metric"><strong>24</strong>held-out synthetic evaluation scenarios</div>
+        </div>
+
+        <div class="image-grid">
+            <img src="images/workout-copilot-training-loss.svg" alt="Training and validation loss during LoRA fine-tuning">
+            <img src="images/workout-copilot-errors.svg" alt="Scenario error rates across parser configurations">
+        </div>
+        <p class="caption">Validation loss selected the step-16 LoRA checkpoint, but the pretrained few-shot model remained the demo default because it produced better complete workout records.</p>
+
+        <h2 class="subtitle">What the Results Showed</h2>
+        <p>
+            Few-shot examples improved exact accuracy by one turn, and recent chat improved field and clarification accuracy for the few-shot configuration. Fine-tuning increased clarification-decision accuracy but reduced exact workout accuracy: the adapter occasionally invented missing units or substituted unrelated sets. The result reinforced the design decision to validate model output and measure complete structured records rather than relying on plausible responses alone.
+        </p>
+        <p class="note">The dataset is synthetic and intentionally stresses the app's intended workflows. These results compare parser configurations on those cases; they are not an estimate of accuracy across the broader population of gym users.</p>
+
+        <h2 class="subtitle">Built With</h2>
+        <ul>
+            <li><b>Python and Streamlit</b> for the application and conversational interface.</li>
+            <li><b>SQLite</b> for local workout storage and CSV export.</li>
+            <li><b>Altair</b> for workout progression and evaluation charts.</li>
+            <li><b>Qwen2.5-1.5B-Instruct and MLX-LM</b> for local model inference and LoRA training on Apple Silicon.</li>
+        </ul>
+
+        <a class="back-link" href="projects.html">&larr; Back to projects</a>
+    </main>
+</body>
+
+</html>

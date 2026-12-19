@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <title>Viterbi Accelerator - Beth's Personal Portfolio Website</title>
+    <link rel="stylesheet" href="css/project-detail.css">
+    <link rel="stylesheet" href="css/themes.css">
+    <script src="js/themes.js"></script>
+    <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A SystemVerilog Viterbi decoding accelerator for embedded RISC-V processors.">
+</head>
+
+<body>
+    <main class="content">
+        <h1 class="title">Viterbi Accelerator</h1>
+        <p class="byline">Hardware/software co-design for faster error-correcting decoding on embedded RISC-V processors</p>
+        <p class="repo-link"><a href="https://github.com/bethlindenbaum/viterbi-accelerator" target="_blank" rel="noopener noreferrer">View the project on GitHub</a></p>
+
+        <h2 class="subtitle">Overview</h2>
+        <p>
+            Viterbi decoding recovers data sent through noisy communication channels, but its repeated Hamming-distance and add-compare-select operations are expensive on a small general-purpose processor. For Duke ECE 552, my team designed a lightweight accelerator that moves this inner loop into SystemVerilog hardware while leaving initialization and traceback under software control.
+        </p>
+        <br>
+        <p>
+            The design targets a rate-1/2, constraint-length-six code with 32 encoder states. We evaluated six configurations containing one to 32 parallel add-compare-select units, integrated the four-unit RTL with the EEMBC Viterbi benchmark through Verilator, modeled two custom RISC-V instructions in gem5, and synthesized the accelerator with Cadence Genus using a TSMC 65 nm library.
+        </p>
+
+        <img class="hero-image" src="images/viterbi-accelerator-diagram.png" alt="Functional block diagram of the four-ACS Viterbi accelerator">
+        <p class="caption">The default four-lane design keeps current and pending metrics on chip, publishes one survivor word per symbol, and pairs each result with a byte address.</p>
+
+        <h2 class="subtitle">Hardware/Software Partition</h2>
+        <ol class="flow-list">
+            <li><strong>1. Initialize in software</strong>Build the expected-symbol table and compute the first five metric columns before loading the accelerator context.</li>
+            <li><strong>2. Update in hardware</strong>Process every remaining two-bit symbol across all 32 states and publish updated path metrics plus 32 survivor decisions.</li>
+            <li><strong>3. Trace back in software</strong>Store the survivor words, walk the winning trellis path backward, and reconstruct the original message.</li>
+        </ol>
+
+        <h2 class="subtitle">Four Parallel ACS Lanes</h2>
+        <p>
+            Each lane evaluates both incoming branches for one destination state: it computes two Hamming distances, adds them to the predecessor metrics, compares the candidate costs, and selects a survivor. Four lanes update four states per compute cycle, so a complete trellis column takes eight compute cycles and one commit cycle. Separate current and pending banks keep partial results from becoming visible before the entire column is ready.
+        </p>
+
+        <div class="card-list">
+            <article class="card">
+                <h3>Configurable Context</h3>
+                <p>Software atomically loads 32 initial metrics, a 128-bit expected-output table, and the base address for survivor history.</p>
+            </article>
+            <article class="card">
+                <h3>Safe Metric Arithmetic</h3>
+                <p>Finite additions saturate instead of wrapping, infinity remains reserved, deterministic ties select the first predecessor, and a sticky flag records overflow.</p>
+            </article>
+            <article class="card">
+                <h3>Survivor Addressing</h3>
+                <p>An internal pointer pairs each completed 32-bit survivor word with its destination address and advances by four bytes after every commit.</p>
+            </article>
+            <article class="card">
+                <h3>RISC-V Interface Model</h3>
+                <p><code class="inline-code">VITCFG</code> loads accelerator state and <code class="inline-code">VITSTEP</code> performs a symbol update in the gem5 performance model.</p>
+            </article>
+        </div>
+
+        <h2 class="subtitle">Results</h2>
+        <div class="metric-grid">
+            <div class="metric"><strong>6.20-7.12x</strong>whole-program speedup with four ACS units across four datasets</div>
+            <div class="metric"><strong>25,186 µm²</strong>synthesized four-unit cell area at a 370 MHz target</div>
+            <div class="metric"><strong>4,096</strong>exhaustive small-width ACS test cases passed</div>
+            <div class="metric"><strong>271</strong>independently checked column updates per RTL configuration</div>
+        </div>
+        <p class="note">
+            Four ACS units provided the best balance in the evaluated space. Expanding from four to 32 units reduced total Gettysburg Address benchmark cycles by another 7.5%, but increased synthesized accelerator area by 52.7%. The reported area and 3.5 mW vectorless power estimate cover the accelerator, not a physically integrated processor.
+        </p>
+
+        <h2 class="subtitle">Verification</h2>
+        <p>
+            Verification was layered from the arithmetic upward. A standalone ACS testbench exhaustively covered small-width inputs. An independent trellis model checked every metric and survivor decision over complete accelerator runs with 16-bit and deliberately narrow three-bit metrics, plus 32- and 64-bit survivor addresses. Finally, a Verilator-generated C++ model connected the four-lane RTL to the benchmark software, whose reconstructed output matched the golden data bit for bit.
+        </p>
+
+        <h2 class="subtitle">My Contribution</h2>
+        <p>
+            I designed and implemented the RTL accelerator, survivor address pointer, all six ACS-parallelism variants, self-checking SystemVerilog testbenches, and the interactive hardware trace visualization. My teammates developed the benchmark preprocessing and traceback integration, gem5 instructions, and synthesis measurements.
+        </p>
+
+        <h2 class="subtitle">Built With</h2>
+        <ul>
+            <li><b>SystemVerilog and Icarus Verilog</b> for the accelerator and self-checking RTL simulations.</li>
+            <li><b>Verilator and EEMBC</b> for end-to-end decoding validation.</li>
+            <li><b>gem5 MinorCPU and RISC-V</b> for modeled whole-program performance.</li>
+            <li><b>Cadence Genus and a TSMC 65 nm library</b> for synthesis, area, and vectorless power estimates.</li>
+        </ul>
+
+        <a class="back-link" href="projects.html">&larr; Back to projects</a>
+    </main>
+</body>
+
+</html>

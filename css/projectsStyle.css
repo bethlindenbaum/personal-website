@@ -62,6 +62,11 @@ body {
     object-fit: cover;
 }
 
+.projects-list div img.project-cover-contain{
+    object-fit: contain;
+    background: #050507;
+}
+
 .projects-list div h2{
     font-size: 30px;
     font-weight: 500;
